@@ -423,15 +423,19 @@ class IMPORT_OT_fs25_i3d(Operator, ImportHelper):
                     self_.layout.label(text=f"  {data_base}")
                 self_.layout.separator()
                 self_.layout.label(text="Please set it in the add-on preferences.")
-            context.window_manager.popup_menu(
-                _draw_popup, title="Configuration required", icon='ERROR')
-            # Open preferences focused on this add-on (best-effort).
-            try:
-                bpy.ops.screen.userpref_show('INVOKE_DEFAULT')
-                context.preferences.active_section = 'ADDONS'
-                bpy.ops.preferences.addon_show(module=__package__)
-            except Exception:
-                pass
+            # popup_menu and the preferences window need a UI. In background runs
+            # (blender -b, which has a window object but no UI) popup_menu crashes
+            # Blender, so only show them with a UI; the error report below always runs.
+            if not bpy.app.background and context.window is not None:
+                context.window_manager.popup_menu(
+                    _draw_popup, title="Configuration required", icon='ERROR')
+                # Open preferences focused on this add-on (best-effort).
+                try:
+                    bpy.ops.screen.userpref_show('INVOKE_DEFAULT')
+                    context.preferences.active_section = 'ADDONS'
+                    bpy.ops.preferences.addon_show(module=__package__)
+                except Exception:
+                    pass
             self.report({'ERROR'},
                         "FS25 game folder not configured - import cancelled")
             return {'CANCELLED'}
